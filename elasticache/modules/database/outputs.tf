@@ -44,3 +44,8 @@ output "engine_version_actual" {
   description = "Actual engine version in use"
   value       = aws_elasticache_replication_group.database.engine_version_actual
 }
+
+output "default_user_password" {
+  value     = random_password.default.result
+  sensitive = true
+}

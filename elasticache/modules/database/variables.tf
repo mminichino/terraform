@@ -83,7 +83,7 @@ variable "at_rest_encryption_enabled" {
 variable "transit_encryption_enabled" {
   description = "Enable encryption in transit"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "snapshot_retention_limit" {

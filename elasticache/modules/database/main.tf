@@ -6,6 +6,17 @@ locals {
   automatic_failover_enabled = var.multi_az_enabled || (var.cluster_mode_enabled ? var.replicas_per_node_group > 0 : false)
 }
 
+resource "random_password" "default" {
+  length      = 16
+  special     = false
+  upper       = true
+  lower       = true
+  numeric     = true
+  min_upper   = 1
+  min_lower   = 1
+  min_numeric = 1
+}
+
 resource "aws_security_group" "database_sg" {
   name        = "${var.name}-database-sg"
   description = "ElastiCache database inbound traffic"
@@ -41,6 +52,20 @@ resource "aws_elasticache_subnet_group" "database" {
   })
 }
 
+resource "aws_elasticache_user" "default" {
+  user_id       = "${var.name}-default"
+  user_name     = "default"
+  engine        = var.engine
+  access_string = "on ~* +@all"
+  passwords     = [random_password.default.result]
+}
+
+resource "aws_elasticache_user_group" "database" {
+  engine        = var.engine
+  user_group_id = "${var.name}-users"
+  user_ids      = [aws_elasticache_user.default.user_id]
+}
+
 resource "aws_elasticache_replication_group" "database" {
   replication_group_id = "${var.name}-database"
   description          = "ElastiCache ${var.engine} cluster for ${var.name}"
@@ -65,6 +90,8 @@ resource "aws_elasticache_replication_group" "database" {
   at_rest_encryption_enabled = var.at_rest_encryption_enabled
   transit_encryption_enabled = var.transit_encryption_enabled
   snapshot_retention_limit   = var.snapshot_retention_limit
+
+  user_group_ids             = [aws_elasticache_user_group.database.id]
 
   tags = merge(var.tags, {
     Name = "${var.name}-database"
