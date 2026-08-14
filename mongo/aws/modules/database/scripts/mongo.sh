@@ -11,8 +11,29 @@ KEYFILE_CONTENT="${keyfile}"
 
 export DEBIAN_FRONTEND=noninteractive
 
+# User-data / SSH provisioners often race cloud-init's apt setup.
+cloud-init status --wait || true
+
+# numactl is in Ubuntu universe; Jammy cloud images frequently ship with
+# only main (and sometimes restricted) enabled.
+if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+  sed -i -E 's/^Components:.*$/Components: main restricted universe multiverse/' \
+    /etc/apt/sources.list.d/ubuntu.sources
+fi
+if [ -f /etc/apt/sources.list ]; then
+  . /etc/os-release
+  sed -i "s/^# deb \\(.*${VERSION_CODENAME} universe\\)/deb \\1/" /etc/apt/sources.list || true
+  if ! grep -qE "^deb .* ${VERSION_CODENAME}([^/]|$).*universe" /etc/apt/sources.list; then
+    cat >> /etc/apt/sources.list <<EOF
+deb http://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} universe
+deb http://archive.ubuntu.com/ubuntu ${VERSION_CODENAME}-updates universe
+deb http://security.ubuntu.com/ubuntu ${VERSION_CODENAME}-security universe
+EOF
+  fi
+fi
+
 apt-get update -y
-apt-get install -y curl ca-certificates xfsprogs parted numactl libcurl4 libgomp1 libssl3
+apt-get install -y curl ca-certificates xfsprogs parted numactl libnuma1 libcurl4 libgomp1 libssl3
 
 # --- Data volume ---
 DEVICE=""
