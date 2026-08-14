@@ -22,12 +22,12 @@ if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
 fi
 if [ -f /etc/apt/sources.list ]; then
   . /etc/os-release
-  sed -i "s/^# deb \\(.*${VERSION_CODENAME} universe\\)/deb \\1/" /etc/apt/sources.list || true
-  if ! grep -qE "^deb .* ${VERSION_CODENAME}([^/]|$).*universe" /etc/apt/sources.list; then
+  sed -i "s/^# deb \\(.*$${VERSION_CODENAME} universe\\)/deb \\1/" /etc/apt/sources.list || true
+  if ! grep -qE "^deb .* $${VERSION_CODENAME}([^/]|$).*universe" /etc/apt/sources.list; then
     cat >> /etc/apt/sources.list <<EOF
-deb http://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} universe
-deb http://archive.ubuntu.com/ubuntu ${VERSION_CODENAME}-updates universe
-deb http://security.ubuntu.com/ubuntu ${VERSION_CODENAME}-security universe
+deb http://archive.ubuntu.com/ubuntu $${VERSION_CODENAME} universe
+deb http://archive.ubuntu.com/ubuntu $${VERSION_CODENAME}-updates universe
+deb http://security.ubuntu.com/ubuntu $${VERSION_CODENAME}-security universe
 EOF
   fi
 fi
