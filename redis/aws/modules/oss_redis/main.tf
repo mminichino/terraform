@@ -97,12 +97,9 @@ resource "aws_security_group" "redis_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    from_port   = local.bus_base_port
-    to_port     = local.max_bus_port
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # Cluster bus (base_port + 10000 ...) is reachable only from inside the VPC via the
+  # all-ports VPC CIDR rule above. Never open it publicly: it is unauthenticated without
+  # tls-cluster, and Redis >= 8.12 refuses to start unless that is acknowledged.
 
   egress {
     from_port        = 0

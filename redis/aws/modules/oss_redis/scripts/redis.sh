@@ -128,6 +128,8 @@ cluster-node-timeout 5000
 cluster-announce-ip $${PRIVATE_IP}
 cluster-announce-port $${PORT}
 cluster-announce-bus-port $${BUS_PORT}
+# Redis >= 8.12: bus ports are VPC-only (security group), so acknowledge the unauthenticated bus.
+cluster-bus-port-protected-mode no
 EOF
 
   chown redis:redis "$CONF"
@@ -160,13 +162,20 @@ done
 echo "Waiting for local Redis shards..."
 for i in $(seq 0 $((INSTANCES_PER_NODE - 1))); do
   PORT=$((BASE_PORT + i))
+  ready=0
   for _ in $(seq 1 60); do
     if redis-cli -a "$PASSWORD" -p "$PORT" --no-auth-warning ping 2>/dev/null | grep -q PONG; then
       echo "Shard on port $PORT is ready"
+      ready=1
       break
     fi
     sleep 2
   done
+  if [ "$ready" -ne 1 ]; then
+    echo "Shard on port $PORT did not start" >&2
+    journalctl -u "redis-$PORT" --no-pager -n 20 >&2 || true
+    exit 1
+  fi
 done
 
 echo "Redis OSS install completed on $PRIVATE_IP"
