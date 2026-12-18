@@ -22,7 +22,13 @@ curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
 apt install -y nodejs
 npm install -g pm2
 
-curl -fsSL https://packages.redis.io/gpg | gpg --dearmor -o /usr/share/keyrings/redis-archive-keyring.gpg
+# Redis rotated its apt signing key on 2026-12-16 (old https://packages.redis.io/gpg is revoked, returns 403).
+REDIS_APT_KEY_FPR="7D18B3118601AE8E7164060C1DAFBC586C45B649"
+curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor --yes -o /usr/share/keyrings/redis-archive-keyring.gpg
+if ! gpg --show-keys --with-colons /usr/share/keyrings/redis-archive-keyring.gpg | grep -q "^fpr:::::::::$${REDIS_APT_KEY_FPR}:"; then
+  echo "Redis apt key fingerprint mismatch (expected $${REDIS_APT_KEY_FPR})" >&2
+  exit 1
+fi
 
 echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/redis.list
 
